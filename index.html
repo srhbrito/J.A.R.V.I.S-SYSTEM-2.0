@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Jarvis</title>
+
+  <!DOCTYPE html>
+  <html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <title>J.A.R.V.I.S</title>
+    <style>
+      body {
+        margin: 0;
+        background: black;
+        overflow: hidden;
+        color: #00f7ff;
+        font-family: Arial, sans-serif;
+      }
+
+      canvas {
+        position: fixed;
+        top: 0;
+        left: 0;
+        z-index: 0;
+      }
+
+      .container {
+        position: relative;
+        z-index: 2;
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+      }
+
+      .hud {
+        width: 260px;
+        height: 260px;
+        border-radius: 50%;
+        border: 2px solid #00f7ff;
+        position: relative;
+        animation: rotate 6s linear infinite;
+        box-shadow: 0 0 30px #00f7ff;
+      }
+
+      .hud::before,
+      .hud::after {
+        content: "";
+        position: absolute;
+        inset: 20px;
+        border: 2px dashed #00f7ff;
+        border-radius: 50%;
+        animation: rotateReverse 8s linear infinite;
+      }
+
+      .hud::after {
+        inset: 40px;
+        animation: rotate 12s linear infinite;
+      }
+
+      @keyframes rotate {
+        from {
+          transform: rotate(0deg);
+        }
+
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      @keyframes rotateReverse {
+        from {
+          transform: rotate(360deg);
+        }
+
+        to {
+          transform: rotate(0deg);
+        }
+      }
+
+      button {
+        margin-top: 20px;
+        padding: 12px 24px;
+        border: none;
+        background: #00f7ff;
+        color: black;
+        font-weight: bold;
+        border-radius: 10px;
+        cursor: pointer;
+      }
+
+      #status {
+        margin-top: 15px;
+        font-size: 14px;
+        opacity: 0.8;
+      }
+
+
+      #hologram {
+        position: fixed;
+        right: 60px;
+        bottom: 40px;
+        width: 250px;
+        
+
+        display: none;
+        z-index: 3;
+
+        filter:
+          drop-shadow(0 0 10px #00f7ff) drop-shadow(0 0 30px #00f7ff);
+
+        animation: hologramFloat 2s infinite ease-in-out;
+      }
+
+      @keyframes hologramFloat {
+
+        0% {
+          transform: translateY(0px);
+          opacity: 0.8;
+        }
+
+        50% {
+          transform: translateY(-10px);
+          opacity: 1;
+        }
+
+        100% {
+          transform: translateY(0px);
+          opacity: 0.8;
+        }
+      }
+    </style>
+  </head>
+
+<body>
+
+  <canvas id="bg"></canvas>
+  <img id="hologram" src="mark85.png">
+
+  <div class="container">
+    <div class="hud"></div>
+    <h1>J.A.R.V.I.S SYSTEM</h1>
+    <button onclick="startJarvis()">ACTIVATE</button>
+    <div id="status">Standby...</div>
+  </div>
+
+  <audio id="music">
+    <source src="./back_in_black.mp3.mp3" type="audio/mp3">
+  </audio>
+
+  <script>
+    const canvas = document.getElementById("bg");
+    const ctx = canvas.getContext("2d");
+
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+
+    let particles = [];
+
+    for (let i = 0; i < 80; i++) {
+      particles.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: Math.random() * 2,
+        dx: (Math.random() - 0.5),
+        dy: (Math.random() - 0.5)
+      });
+    }
+
+    function animate() {
+      ctx.fillStyle = "black";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = "#00f7ff";
+
+      particles.forEach(p => {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+
+        p.x += p.dx;
+        p.y += p.dy;
+
+        if (p.x < 0 || p.x > canvas.width) p.dx *= -1;
+        if (p.y < 0 || p.y > canvas.height) p.dy *= -1;
+      });
+
+      requestAnimationFrame(animate);
+    }
+
+    animate();
+
+    let recognition;
+    let music = document.getElementById("music");
+    let hologram = document.getElementById("hologram");
+
+    function speak(text) {
+      const msg = new SpeechSynthesisUtterance(text);
+      let voices = speechSynthesis.getVoices();
+
+      msg.voice = voices.find(v => v.lang.includes("en")) || voices[0];
+      msg.lang = "en-US";
+      msg.rate = 1;
+      msg.pitch = 0.5;
+
+      speechSynthesis.cancel();
+      speechSynthesis.speak(msg);
+    }
+
+    function startJarvis() {
+      const status = document.getElementById("status");
+
+      music.load();
+
+      speak("Systems online. Awaiting command.");
+
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      recognition = new SpeechRecognition();
+
+      recognition.lang = "pt-BR";
+      recognition.continuous = true;
+
+      recognition.start();
+
+      status.innerText = "Listening...";
+
+      recognition.onresult = (event) => {
+        const command = event.results[event.results.length - 1][0].transcript.toLowerCase();
+        status.innerText = command;
+
+        if (command.includes("back in black")) {
+          speak("Playing Back in Black.");
+          music.currentTime = 0;
+          music.play();
+        }
+
+
+        else if (command.includes("stop music")) {
+          music.pause();
+          speak("Music stopped.");
+        }
+
+
+
+
+
+        else if (command.includes("hide holograma")) {
+
+          hologram.style.display = "none";
+
+          speak("Hologram hidden.");
+        }
+
+
+        else if (command.includes("holograma")) {
+
+          hologram.style.display = "block";
+
+          speak("Displaying hologram.");
+        }
+
+
+
+
+
+
+        else if (command.includes("who are you")) {
+          speak("I am JARVIS, your personal assistant.");
+        }
+
+
+
+        else if (command.includes("date")) {
+
+          const now = new Date();
+
+          const date = now.toLocaleDateString("en-US", {
+            weekday: "long",
+            day: "numeric",
+            month: "long",
+            year: "numeric"
+          });
+
+          speak(`Today is ${date}`);
+        }
+
+
+
+        else if (command.includes("time")) {
+
+          const now = new Date();
+
+          const hour = now.toLocaleTimeString("en-US", {
+            hour: "2-digit",
+            minute: "2-digit"
+          });
+
+          speak(`The time is ${hour}`);
+        }
+
+
+        else if (command.includes("tell me a joke")) {
+
+          const jokes = [
+            "Why do programmers prefer dark mode? Because light attracts bugs.",
+            "I would tell you a joke about Java, but it has too many classes.",
+          ];
+
+          let joke = jokes[Math.floor(Math.random() * jokes.length)];
+
+          speak(joke);
+        }
+
+
+
+        else if (command.includes("desligar")) {
+          speak("Shutting down systems.");
+          recognition.stop();
+        }
+
+
+
+        else if (command.includes("open google")) {
+          speak("Opening Google.");
+          window.location.href = "https://www.google.com";
+        }
+
+
+        else if (command.includes("open youtube")) {
+          speak("Opening YouTube.");
+          window.location.href = "https://www.youtube.com";
+        }
+
+
+
+        else if (command.includes("open spotify")) {
+          speak("Opening Spotify.");
+          window.location.href = "https://open.spotify.com";
+        }
+
+        else if (command.includes("i am iron man")) {
+          speak("And I am JARVIS.");
+        }
+
+
+        else if (command.includes("status")) {
+          speak("All systems operational.");
+        }
+
+        else if (command.includes("hello")) {
+          speak("Hello, sir.");
+        }
+
+        else {
+          speak("Command not recognized.");
+        }
+      };
+
+      recognition.onerror = () => {
+        speak("System error.");
+      };
+    }
+  </script>
+
+</body>
+
+</html>
